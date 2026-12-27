@@ -8,7 +8,8 @@ android {
         applicationId System.getenv("APP_ID") ?: "io.github.misterpicklestudios.cleverhour"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode((System.getenv("BUILD_NUMBER") ?: "1").toInteger())
+        // Starts above 1000: Android refuses an update with a lower number than the app of the first testers.
+        versionCode(1000 + (System.getenv("BUILD_NUMBER") ?: "1").toInteger())
         versionName System.getenv("APP_VERSION") ?: "dev"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

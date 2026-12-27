@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.misterpicklestudios.cleverhour",
+  "appName": "Clever Hour",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#ffcf4d" },
+  "plugins": { "SystemBars": { "insetsHandling": "css" } }
+}

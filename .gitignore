@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.p12
+*.keystore
+*.jks
+*signing-key*
+.env*
+shots/
+wrangler.deploy.json
+.wrangler/
+avd/
+emulator.log

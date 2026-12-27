@@ -11,7 +11,9 @@ permissions:
 env:
   APP_VERSION: 0.2.${{ github.run_number }}
   BUILD_NUMBER: ${{ github.run_number }}
-  # For the first testers: the id their app was installed under, and the server they use. Can go once everybody has moved.
+  # Used while this repository has no CLOUDFLARE_API_TOKEN of its own.
+  API_URL: https://clever-hour.misterpicklestudios.workers.dev
+  # The id under which the app of the first testers was installed. Android only updates an app with the same id.
 
 jobs:
   server:
@@ -38,7 +40,7 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
-          export LEGACY_APP_ID="$(echo "$FIRST_ID" | base64 -d)" API_URL="$(echo "$FIRST_API" | base64 -d)"
+          export LEGACY_APP_ID="$(echo "$FIRST_ID" | base64 -d)"
           node deploy.mjs
 
   apk:

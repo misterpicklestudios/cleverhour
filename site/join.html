@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join a group in Clever Hour</title>
+<meta name="description" content="You are invited to a group in Clever Hour, a small set of daily games.">
+<meta name="theme-color" content="#ffcf4d">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.svg">
+<style>
+@font-face { font-family: Gabarito; src: url(gabarito.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #ffcf4d; color: #231a12; font: 500 18px/1.4 Gabarito, "Trebuchet MS", sans-serif; text-align: center; }
+main { width: 100%; max-width: 440px; padding: 32px 20px; display: grid; gap: 14px; }
+img { width: 96px; justify-self: center; }
+h1 { margin: 0; font-size: 40px; line-height: 1.05; font-weight: 800; overflow-wrap: anywhere; }
+p { margin: 0; }
+a.big { display: block; padding: 18px 24px; border-radius: 32px; background: #231a12; color: #ffcf4d; font-size: 21px; font-weight: 800; text-decoration: none; }
+a.plain { color: inherit; font-weight: 700; padding: 10px; }
+.code { padding: 18px; border-radius: 24px; background: #fff; }
+.code strong { display: block; font-size: 30px; letter-spacing: 1px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <img src="icon.svg" alt="">
+  <p id="lead">You are invited to a group in Clever Hour</p>
+  <h1 id="name">Join the group</h1>
+  <a class="big" id="open" href="play/">Open Clever Hour</a>
+  <a class="plain" id="get" href="./?install">I do not have the app yet</a>
+  <div class="code" id="box"><p id="hint">In the app: Ranking, Group, then "I have a group code"</p><strong id="code"></strong></div>
+</main>
+<script>
+const code = (new URLSearchParams(location.search).get("c") || "").toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 16);
+const el = (id) => document.getElementById(id);
+if (!code) { el("lead").textContent = "This invite is not complete. Ask for a new link."; el("open").hidden = el("box").hidden = true; }
+el("code").textContent = code.replace(/(.{4})(?=.)/g, "$1-");
+const android = /Android/.test(navigator.userAgent);
+const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+if (android) {
+  // Opens the app; without the app, Android comes back here with a note to install it first.
+  const back = encodeURIComponent(location.origin + location.pathname + "?c=" + code + "&none=1");
+  el("open").href = "intent://join?c=" + code + "#Intent;scheme=cleverhour;S.browser_fallback_url=" + back + ";end";
+  if (new URLSearchParams(location.search).has("none")) {
+    el("lead").textContent = "Install the app first, then open this link again to join";
+    el("open").textContent = "Install Clever Hour"; el("open").href = "./?install"; el("get").hidden = true;
+  }
+} else {
+  el("open").href = "play/#join=" + code;
+  if (apple) { el("open").textContent = "Open in the browser"; el("get").textContent = "Put it on my Home Screen first"; el("hint").textContent = 'Already on your Home Screen? Open it there and use this code: Ranking, Group, then "I have a group code"'; }
+  else el("open").textContent = "Play in the browser";
+}
+const api = "{{API}}";
+if (api && code) fetch(api + "/v1/invite?code=" + code).then((r) => r.ok ? r.json() : null).then((g) => {
+  if (g) el("name").textContent = g.name;
+  else { el("name").textContent = "Clever Hour"; el("lead").textContent = "This invite does not work anymore. Ask for a new link."; el("open").hidden = el("box").hidden = true; }
+}).catch(() => {});
+</script>
+</body>
+</html>

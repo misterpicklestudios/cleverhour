@@ -1,0 +1,27 @@
+{
+  "name": "clever-hour-server",
+  "version": "1.0.0",
+  "description": "",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "node test/server.mjs",
+    "check": "tsc",
+    "dev": "wrangler dev --env test --port 8787"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "obscenity": "^0.4.6"
+  },
+  "type": "module",
+  "private": true
+}

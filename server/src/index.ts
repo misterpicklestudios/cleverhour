@@ -5,7 +5,7 @@ import { cleanCode, GROUP_MEMBERS, GROUP_NAME_MAX, GROUPS_PER_PLAYER, isActiveDa
 import { board, clearCache, standings } from "./board";
 import { scoreOf, warmUp } from "./check";
 import { groupsOf, isMember, leave, newGroupCode } from "./groups";
-import { forget, fromGoogle, hash, hasGoogle, merge, newCode, newSession, playerByCode, readTicket, toGoogle, useTicket, type LoginEnv } from "./login";
+import { forget, fromGoogle, hash, hasGoogle, merge, newCode, newSession, playerByCode, readTicket, toGoogle, useTicket, whoIs, type LoginEnv } from "./login";
 import { checkName } from "./names";
 
 interface Limit { limit(options: { key: string }): Promise<{ success: boolean }> }
@@ -104,6 +104,11 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
   if (path === "GET /v1/login/google") return toGoogle(url, env, now);
   if (path === "GET /v1/login/google/back") return fromGoogle(url, env, now);
+  if (path === "POST /v1/login/google/who") {
+    const subject = await whoIs(env.DB, await bodyOf(request), now);
+    if (!subject) throw new Refused(422, "bad-ticket");
+    return reply({ subject });
+  }
 
   const me = await playerOf(request, env);
 

@@ -240,6 +240,21 @@ try {
   check("ticket without the verifier", (await viaGoogle("g-1", null, undefined, "someone else")).status === 422);
   check("token for another app", (await viaGoogle("other-app")).status === 400);
   check("Google says no", (await viaGoogle("bad")).status === 400);
+  // Another app of the studio signs in through here
+  const forOther = async (account, to) => {
+    const jump = (path) => fetch(`http://127.0.0.1:8791${path}`, { redirect: "manual", headers: { "x-now": String(clock) } }).then((x) => x.headers.get("location"));
+    const go = await jump(`/v1/login/google?challenge=${createHash("sha256").update("my-verifier").digest("hex")}&to=${to}`);
+    return jump(`/v1/login/google/back?${new URLSearchParams({ code: account, state: new URL(go).searchParams.get("state") })}`);
+  };
+  const who = (address, more) => call("POST", "/login/google/who", { ticket: address.split("#login=")[1], verifier: "my-verifier", app: "binderful", ...more });
+  const [in1, in2, in3] = [await forOther("g-1", "binderful"), await forOther("g-1", "binderful"), await forOther("g-2", "binderful")];
+  check("back to the other app", in1.startsWith("https://binderful.misterpicklesstudios.workers.dev/#login="), in1);
+  check("only for who started and known apps", (await who(in1, { verifier: "x" })).status === 422 && (await who(in1, { app: "toString" })).status === 422);
+  const [w1, w2, w3] = [await who(in1), await who(in2), await who(in3)];
+  check("the same person, the same id", /^[0-9a-f]{64}$/.test(w1.subject) && w1.subject === w2.subject && w1.subject !== w3.subject, JSON.stringify([w1, w2, w3]));
+  const list = await forOther("g-1", "chaselist"), w4 = await who(list, { app: "chaselist" });
+  check("another app, another id", list.startsWith("https://chaselist.misterpicklesstudios.workers.dev/#login=") && /^[0-9a-f]{64}$/.test(w4.subject) && w4.subject !== w1.subject, JSON.stringify(w4));
+  check("the other app's ticket works once", (await who(in1)).status === 422);
   const forged = await fetch(`http://127.0.0.1:8791/v1/login/google/back?code=g-1&state=${"a".repeat(64)}.web.${clock + 9e5}.AAAA`, { redirect: "manual", headers: { "x-now": String(clock) } });
   check("forged state", forged.status === 400);
   r = await viaGoogle("g-2", bob);

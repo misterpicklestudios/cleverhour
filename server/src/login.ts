@@ -17,6 +17,12 @@ export interface LoginEnv {
 
 const WEB = "https://misterpicklestudios.github.io/cleverhour/play/";
 const APP = "cleverhour://login";
+/** Other apps of the studio that sign in through here. They only learn an id made for that app, nothing about a player. */
+const OTHERS: Record<string, string> = {
+  binderful: "https://binderful.misterpicklesstudios.workers.dev/",
+  chaselist: "https://chaselist.misterpicklesstudios.workers.dev/",
+};
+const isOther = (to: unknown): to is string => typeof to === "string" && Object.hasOwn(OTHERS, to);
 const TEN_MINUTES = 600_000;
 
 const text = new TextEncoder();
@@ -95,7 +101,7 @@ const key = (env: LoginEnv) => crypto.subtle.importKey("raw", text.encode(env.GO
 export async function toGoogle(url: URL, env: LoginEnv, now: number): Promise<Response> {
   const challenge = url.searchParams.get("challenge") ?? "";
   const asked = url.searchParams.get("to");
-  const to = asked === "app" || asked === "link" ? asked : "web";
+  const to = asked === "app" || asked === "link" || isOther(asked) ? asked : "web";
   if (!hasGoogle(env) || !/^[0-9a-f]{64}$/.test(challenge)) return page("This link does not work", "Go back to Clever Hour and try again.");
   const body = `${challenge}.${to}.${now + TEN_MINUTES}`;
   const state = `${body}.${url64(new Uint8Array(await crypto.subtle.sign("HMAC", await key(env), text.encode(body))))}`;
@@ -123,6 +129,7 @@ export async function fromGoogle(url: URL, env: LoginEnv, now: number): Promise<
   } catch { /* not a signature */ }
   if (!signed || Number(until) < now) return failed();
   const code = url.searchParams.get("code");
+  if (!code && isOther(to)) return Response.redirect(OTHERS[to], 302);
   if (!code) return page("You are not signed in", "You can close this page and go back to Clever Hour.");
 
   const answer = await fetch((env.TEST && env.GOOGLE_TOKEN_URL) || "https://oauth2.googleapis.com/token", {
@@ -141,8 +148,9 @@ export async function fromGoogle(url: URL, env: LoginEnv, now: number): Promise<
   const ticket = random();
   await env.DB.batch([
     env.DB.prepare(`DELETE FROM tickets WHERE expires_at < ?`).bind(now),
-    env.DB.prepare(`INSERT INTO tickets (code_hash, challenge, subject_hash, expires_at) VALUES (?, ?, ?, ?)`).bind(await hash(ticket), challenge, await hash(`google:${claims.sub}`), now + TEN_MINUTES),
+    env.DB.prepare(`INSERT INTO tickets (code_hash, challenge, subject_hash, expires_at) VALUES (?, ?, ?, ?)`).bind(await hash(ticket), challenge, await hash(`${isOther(to) ? `${to}:` : ""}google:${claims.sub}`), now + TEN_MINUTES),
   ]);
+  if (isOther(to)) return Response.redirect(`${OTHERS[to]}#login=${ticket}`, 302);
   if (to === "web") return Response.redirect(`${WEB}#login=${ticket}`, 302);
   return page("You are signed in", "Continue in the app.", `${to === "app" && env.LEGACY_APP_ID ? `${env.LEGACY_APP_ID}://login` : APP}?ticket=${ticket}`);
 }
@@ -154,6 +162,13 @@ export async function readTicket(db: D1Database, ticket: unknown, verifier: unkn
   const row = await db.prepare(`SELECT subject_hash, challenge FROM tickets WHERE code_hash = ? AND expires_at > ?`).bind(id, now).first<{ subject_hash: string; challenge: string }>();
   if (!row || row.challenge !== (await hash(verifier))) return null;
   return { subject: row.subject_hash, player: await playerBy(db, "google", row.subject_hash), hash: id };
+}
+/** For the servers of the studio's other apps: who is this? The ticket works once. */
+export async function whoIs(db: D1Database, body: Record<string, unknown>, now: number): Promise<string | null> {
+  const ticket = isOther(body.app) ? await readTicket(db, body.ticket, body.verifier, now) : null;
+  if (!ticket) return null;
+  const used = await db.prepare(`DELETE FROM tickets WHERE code_hash = ? RETURNING 1`).bind(ticket.hash).first();
+  return used ? hash(`for:${body.app}:${ticket.subject}`) : null;
 }
 export const useTicket = (db: D1Database, ticket: Ticket, player: number, now: number) =>
   db.batch([

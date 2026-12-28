@@ -79,12 +79,20 @@ jobs:
         run: |
           cp clever-hour.apk "clever-hour-$APP_VERSION.apk"
           files=(clever-hour.apk "clever-hour-$APP_VERSION.apk")
+          # Until 5 January 2027: apps that still look on the site get one file that sends them to our server.
+          if [ -f site/bridge.json ] && [ "$(date -u +%Y%m%d)" -lt 20270105 ]; then
+            for url in "$(jq -r .from site/bridge.json)" "$(curl -fsS https://misterpicklestudios.github.io/cleverhour/version.json | jq -r '.legacy.apk // empty')"; do
+              if [ -n "$url" ] && curl -fsSL -o step.apk "$url" && [ "$(sha256sum step.apk | cut -d' ' -f1)" = "$(jq -r .sha256 site/bridge.json)" ]; then files+=(step.apk); break; fi
+              rm -f step.apk
+            done
+            if [ ! -f step.apk ]; then echo "::error::The step-over file is gone"; exit 1; fi
+          fi
           gh release create "v$APP_VERSION" "${files[@]}" --target "$GITHUB_SHA" --title "Clever Hour $APP_VERSION" --notes "Test version. Install it over the previous one to keep your progress."
       - name: Build the download site
         env:
           API_URL: ${{ needs.server.outputs.api }}
           CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
-        run: APK_FILE=clever-hour.apk node site/build.mjs
+        run: APK_FILE=clever-hour.apk STEP_FILE=step.apk node site/build.mjs
       - uses: actions/upload-pages-artifact@v5
         with: { path: site/dist }
       - name: Build an old version for the update test

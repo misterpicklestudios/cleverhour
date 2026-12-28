@@ -16,8 +16,9 @@ const CONTACT = email
   : 'Use <a href="https://github.com/misterpicklestudios/cleverhour/issues">the project page</a>. That page is public, so do not post personal data there.';
 const file = process.env.APK_FILE;
 // Until 5 January 2027: the way over for apps that still ask this site instead of our server.
-const bridge = existsSync(path('bridge.json')) && Date.now() < Date.UTC(2027, 0, 5) ? JSON.parse(readFileSync(path('bridge.json'), 'utf8')) : null;
 const sha = (f) => (f && existsSync(f) ? createHash('sha256').update(readFileSync(f)).digest('hex') : null);
+const step = process.env.STEP_FILE;
+const bridge = step && existsSync(step) ? { apk: APK.replace(/[^/]+$/, 'step.apk'), sha256: sha(step) } : null;
 
 // The code opens this page and starts the right install at once.
 const INSTALL = `${SITE}?install`;

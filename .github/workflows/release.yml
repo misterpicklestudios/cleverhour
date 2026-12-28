@@ -13,7 +13,6 @@ env:
   BUILD_NUMBER: ${{ github.run_number }}
   # Used while this repository has no CLOUDFLARE_API_TOKEN of its own.
   API_URL: https://clever-hour.misterpicklestudios.workers.dev
-  # The id under which the app of the first testers was installed. Android only updates an app with the same id.
 
 jobs:
   server:
@@ -39,9 +38,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-        run: |
-          export LEGACY_APP_ID="$(echo "$FIRST_ID" | base64 -d)"
-          node deploy.mjs
+        run: node deploy.mjs
 
   apk:
     needs: server
@@ -74,10 +71,6 @@ jobs:
           printf '%s' "${SIGNING_KEY#*:}" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_FILE"
           cd app/android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/clever-hour.apk"
-          if [ -n "$FIRST_ID" ]; then
-            APP_ID="$(echo "$FIRST_ID" | base64 -d)" ./gradlew assembleRelease --no-daemon
-            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/legacy.apk"
-          fi
           rm "$KEYSTORE_FILE"
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --verbose "$GITHUB_WORKSPACE/clever-hour.apk"
       - name: Publish the release
@@ -86,13 +79,12 @@ jobs:
         run: |
           cp clever-hour.apk "clever-hour-$APP_VERSION.apk"
           files=(clever-hour.apk "clever-hour-$APP_VERSION.apk")
-          if [ -f legacy.apk ]; then cp legacy.apk "clever-hour-$APP_VERSION-update.apk"; files+=("clever-hour-$APP_VERSION-update.apk"); fi
           gh release create "v$APP_VERSION" "${files[@]}" --target "$GITHUB_SHA" --title "Clever Hour $APP_VERSION" --notes "Test version. Install it over the previous one to keep your progress."
       - name: Build the download site
         env:
           API_URL: ${{ needs.server.outputs.api }}
           CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
-        run: APK_FILE=clever-hour.apk LEGACY_APK_FILE=legacy.apk node site/build.mjs
+        run: APK_FILE=clever-hour.apk node site/build.mjs
       - uses: actions/upload-pages-artifact@v5
         with: { path: site/dist }
       - name: Build an old version for the update test

@@ -32,6 +32,8 @@ import java.security.MessageDigest;
 public class UpdaterPlugin extends Plugin {
 
     private static final String SOURCE = "https://github.com/misterpicklestudios/cleverhour/releases/download/";
+    /** Only used by apps that were installed under the first id. */
+    private static final String SERVER = "https://clever-hour.misterpicklestudios.workers.dev/u/";
     private final Handler handler = new Handler(Looper.getMainLooper());
     private volatile File ready;
 
@@ -40,7 +42,7 @@ public class UpdaterPlugin extends Plugin {
     public void prepare(PluginCall call) {
         String url = call.getString("url", "");
         String sha256 = call.getString("sha256", "");
-        if (!url.startsWith(SOURCE) || !sha256.matches("[0-9a-f]{64}")) {
+        if (!(url.startsWith(SOURCE) || url.startsWith(SERVER)) || !sha256.matches("[0-9a-f]{64}")) {
             call.reject("Unknown source");
             return;
         }

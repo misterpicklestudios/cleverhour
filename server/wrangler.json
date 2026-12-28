@@ -3,6 +3,9 @@
   "name": "clever-hour",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "public"
+  },
   "workers_dev": true,
   "triggers": {
     "crons": []
@@ -40,7 +43,8 @@
         "TEST": "1",
         "GOOGLE_CLIENT_ID": "test-client",
         "GOOGLE_CLIENT_SECRET": "test-secret",
-        "GOOGLE_TOKEN_URL": "http://127.0.0.1:8799/token"
+        "GOOGLE_TOKEN_URL": "http://127.0.0.1:8799/token",
+        "LEGACY_UPDATE": "{\"app\": \"828ef532a4d8ff216066fcbfe8fb95263b6cb3ae4a49b4b5e7774df8c96dcfbf\", \"version\": \"9.9.9\", \"path\": \"/u/test.apk\", \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\"}"
       },
       "d1_databases": [
         {

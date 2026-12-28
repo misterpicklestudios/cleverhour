@@ -20,8 +20,6 @@ const updater = registerPlugin<Updater>("Updater");
 interface Build { apk: string; sha256?: string | null }
 interface Latest extends Build {
   version: string;
-  /** The same version for apps that were installed under the first id. */
-  legacy?: Build | null;
   api?: string | null;
 }
 
@@ -35,12 +33,23 @@ async function askSite() {
     void loadOptions();
     if (Capacitor.isNativePlatform() && isNewer(latest.version, __VERSION__)) {
       const { id } = await App.getInfo();
-      const build = id === APP_ID ? latest : latest.legacy;
-      if (build) void fetchUpdate({ version: latest.version, apk: build.apk, sha256: build.sha256 });
+      if (id === APP_ID) void fetchUpdate(latest);
+      else void askServer(id, latest.api);
     }
   } catch {
     // Offline, or the site is away: the games work without it.
   }
+}
+
+/** Apps that were installed under the first id get the same version from our server. */
+async function askServer(id: string, api?: string | null) {
+  if (!api) return;
+  const sum = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id));
+  const app = [...new Uint8Array(sum)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const answer = await fetch(`${api}/v1/update?app=${app}`, { cache: "no-store" });
+  if (!answer.ok) return;
+  const latest = (await answer.json()) as Latest;
+  if (isNewer(latest.version, __VERSION__)) void fetchUpdate(latest);
 }
 
 async function fetchUpdate({ version, apk, sha256 }: Latest) {

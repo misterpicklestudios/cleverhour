@@ -86,6 +86,12 @@ async function route(request: Request, env: Env): Promise<Response> {
   const path = `${request.method} ${url.pathname}`;
   if (path === "GET /v1/health") return reply({ ok: true });
   if (path === "GET /v1/options") return reply({ google: hasGoogle(env) });
+  if (path === "GET /v1/update") {
+    // Only for apps that were installed under the first id. They know their own id, so nobody else learns of this file.
+    const { app, path: file, ...build } = JSON.parse(env.LEGACY_UPDATE ?? "{}") as { app?: string; path?: string; version?: string; sha256?: string };
+    if (!app || !file || url.searchParams.get("app") !== app) throw new Refused(404, "no-update");
+    return reply({ ...build, apk: `${url.origin}${file}` });
+  }
 
   // The address is only used as a key for the limiter and is never stored.
   const caller = request.headers.get("cf-connecting-ip") ?? "local";

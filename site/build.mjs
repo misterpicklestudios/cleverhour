@@ -15,8 +15,8 @@ const CONTACT = email
   ? `Write to <a href="mailto:${email}">${email}</a>.`
   : 'Use <a href="https://github.com/misterpicklestudios/cleverhour/issues">the project page</a>. That page is public, so do not post personal data there.';
 const file = process.env.APK_FILE;
-// The same version for the first testers, whose app has another id.
-const legacy = process.env.LEGACY_APK_FILE && existsSync(process.env.LEGACY_APK_FILE) ? process.env.LEGACY_APK_FILE : null;
+// Until 5 January 2027: the way over for apps that still ask this site instead of our server.
+const bridge = existsSync(path('bridge.json')) && Date.now() < Date.UTC(2027, 0, 5) ? JSON.parse(readFileSync(path('bridge.json'), 'utf8')) : null;
 const sha = (f) => (f && existsSync(f) ? createHash('sha256').update(readFileSync(f)).digest('hex') : null);
 
 // The code opens this page and starts the right install at once.
@@ -33,7 +33,7 @@ const values = {
 rmSync(path('dist'), { recursive: true, force: true });
 mkdirSync(path('dist'));
 writeFileSync(path('dist/index.html'), readFileSync(path('index.html'), 'utf8').replace(/{{(\w+)}}/g, (_, k) => values[k]));
-writeFileSync(path('dist/version.json'), JSON.stringify({ version: VERSION, apk: APK, sha256: sha(file), legacy: legacy ? { apk: APK.replace(/\.apk$/, '-update.apk'), sha256: sha(legacy) } : null, api: process.env.API_URL || null }));
+writeFileSync(path('dist/version.json'), JSON.stringify({ version: VERSION, apk: APK, sha256: sha(file), legacy: bridge, api: process.env.API_URL || null }));
 writeFileSync(path('dist/join.html'), readFileSync(path('join.html'), 'utf8').replaceAll('{{API}}', process.env.API_URL || ''));
 writeFileSync(path('dist/privacy.html'), readFileSync(path('privacy.html'), 'utf8').replace('{{CONTACT}}', CONTACT));
 cpSync(path('../app/public/icon.svg'), path('dist/icon.svg'));

@@ -59,9 +59,11 @@ if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET) {
   rmSync(file);
   console.log("::notice::Signing in with Google is on.");
 }
-if (process.env.LEGACY_APP_ID) {
+// The app of the first testers has another id. Whoever deploys for them passes these along; they are never in this repository.
+const legacy = Object.fromEntries(["LEGACY_APP_ID", "LEGACY_UPDATE"].filter((k) => process.env[k]).map((k) => [k, process.env[k].trim()]));
+if (Object.keys(legacy).length) {
   const file = `${process.env.RUNNER_TEMP ?? "/tmp"}/legacy.json`;
-  writeFileSync(file, JSON.stringify({ LEGACY_APP_ID: process.env.LEGACY_APP_ID.trim() }));
+  writeFileSync(file, JSON.stringify(legacy));
   wrangler("secret", "bulk", file, "-c", "wrangler.deploy.json");
   rmSync(file);
 }

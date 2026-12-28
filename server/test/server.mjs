@@ -44,6 +44,9 @@ try {
     if (i > 120) throw new Error(`Server did not start\n${log}`);
     await new Promise((r) => setTimeout(r, 500));
   }
+  const first = await call("GET", `/update?app=${createHash("sha256").update("test.first.app").digest("hex")}`);
+  check("an app with the first id gets its update", first.status === 200 && first.version === "9.9.9" && first.apk.endsWith("/u/test.apk") && !("app" in first) && !("path" in first), JSON.stringify(first));
+  check("nobody else learns of that update", (await call("GET", "/update")).status === 404 && (await call("GET", "/update?app=x")).status === 404);
   const join = async (name) => call("POST", "/players", { name });
   const ann = await join("Ann"), bob = await join("Bob B."), cat = await join("Zoë");
   check("players join", ann.status === 201 && cat.name === "Zoë");

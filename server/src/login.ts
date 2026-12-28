@@ -8,6 +8,8 @@ export interface LoginEnv {
   GOOGLE_CLIENT_SECRET?: string;
   /** Id of the app the first testers installed. Its older versions still listen to links with that name. */
   LEGACY_APP_ID?: string;
+  /** The newest version for those testers as JSON: app (hash of that id), version, path and sha256. */
+  LEGACY_UPDATE?: string;
   /** Only in the test environment. */
   TEST?: string;
   GOOGLE_TOKEN_URL?: string;

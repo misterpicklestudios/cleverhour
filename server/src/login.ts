@@ -21,6 +21,7 @@ const APP = "cleverhour://login";
 const OTHERS: Record<string, string> = {
   binderful: "https://binderful.misterpicklesstudios.workers.dev/",
   chaselist: "https://chaselist.misterpicklesstudios.workers.dev/",
+  riproom: "https://misterpicklestudios.github.io/PicklePortfolio/rip/",
 };
 const isOther = (to: unknown): to is string => typeof to === "string" && Object.hasOwn(OTHERS, to);
 const TEN_MINUTES = 600_000;
